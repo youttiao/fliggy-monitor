@@ -101,7 +101,7 @@ jobs:
             "echo connected; uname -a; sudo -n /usr/bin/systemctl --version | head -1"
         env:
           VPS_PORT: ${{ secrets.VPS_PORT }}
-      - name: rsync (exclude cookies.json, .db, .venv)
+      - name: rsync (exclude cookies.json, .db, .venv, logs, data)
         run: |
           rsync -avz --delete \
             -e "ssh -p ${VPS_PORT:-22}" \
@@ -109,6 +109,9 @@ jobs:
             --exclude='*.db' --exclude='backups/*.db' \
             --exclude='cookies.json' \
             --exclude='__pycache__' --exclude='.venv' --exclude='.cache' \
+            --exclude='logs' \
+            --exclude='data' \
+            --exclude='*.bak-*' \
             ./ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/fliggy-monitor/
         env:
           VPS_PORT: ${{ secrets.VPS_PORT }}

@@ -25,12 +25,11 @@ ignore = [
     "W292",  # trailing newline not enforced in this codebase
     "E402",  # module-level imports not at top (intentional for sys.path manipulation)
 ]
-per-file-ignores = {
-    "scripts/*" = ["S", "T", "F"],  # ops scripts can be loose
-    "tests/*" = ["S", "B"],
-    "web/routes/pages.py" = ["F821"],  # JSONResponse used in forward ref; ruff can't see local import
-    "web/auth.py" = ["F821"],  # same: RedirectResponse in string annotation
-}
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["S", "T", "F"]  # ops scripts can be loose
+"tests/*" = ["S", "B"]
+"web/routes/pages.py" = ["F821"]  # JSONResponse used in forward ref; ruff can't see local import
+"web/auth.py" = ["F821"]  # same: RedirectResponse in string annotation
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

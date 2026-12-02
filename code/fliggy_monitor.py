@@ -68,6 +68,33 @@ def load_cookies(path: str) -> dict[str, str]:
     return raw
 
 
+def make_token_refresh_recorder(conn: sqlite3.Connection):
+    """mtop token 自动续期时记一条 cookies_history。
+
+    runbook（07 §7.2）靠这张表判断「cookie 续期是否正常」——之前这一栏只有
+    2026-08-24 一行 playwright 的记录，之后监控就一路 FAIL_SYS_TOKEN_EXOIRED
+    到现在。现在 token 由 mtop 自己续，这条记录会把续期过程重新串起来。
+    """
+    def record(new_cookies: dict[str, str], info: dict) -> None:
+        token = new_cookies.get("_m_h5_tk", "")
+        prefix, _, expiry = token.partition("_")
+        try:
+            with transaction(conn):
+                execute(
+                    conn,
+                    """
+                    INSERT INTO cookies_history
+                        (ts, token_prefix, expiry_ts, source, success, error_msg)
+                    VALUES (?,?,?,?,?,?)
+                    """,
+                    (now_utc_iso(), prefix[:8], expiry or None,
+                     info.get("source", "mtop_handshake"), 1, None),
+                )
+        except sqlite3.Error as e:
+            log.warning("写 cookies_history 失败: %s", e)
+    return record
+
+
 def load_pois(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return query(conn, "SELECT * FROM pois WHERE enabled = 1 ORDER BY poi_id") or []
 
@@ -774,8 +801,13 @@ def main() -> int:
     args = parser.parse_args()
 
     cookies = load_cookies(COOKIE_PATH)
-    client = MtopClient(cookies=cookies)
     conn = connect(DB_PATH)
+    # cookie_path → 刷新出来的 token 写回 cookies.json；on_token_refresh → 记 cookies_history
+    client = MtopClient(
+        cookies=cookies,
+        cookie_path=COOKIE_PATH,
+        on_token_refresh=make_token_refresh_recorder(conn),
+    )
     try:
         if args.loop:
             while True:
