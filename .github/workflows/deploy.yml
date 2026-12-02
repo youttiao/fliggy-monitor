@@ -94,10 +94,18 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "${{ secrets.VPS_HOST }}" > ~/.ssh/known_hosts 2>/dev/null || true
+          # keyscan 必须带 -p：服务器 2026-10-08 把 sshd 从 22 挪到了 2222
+          # （/etc/ssh/sshd_config.d/99-custom-port.conf），不带端口扫的是 22，
+          # 扫不到东西 → known_hosts 是空的 → pre-flight SSH 报
+          # "Host key verification failed"。
+          ssh-keyscan -H -p "${VPS_PORT:-22}" "${{ secrets.VPS_HOST }}" > ~/.ssh/known_hosts 2>/dev/null || true
+          cat ~/.ssh/known_hosts
+        env:
+          VPS_PORT: ${{ secrets.VPS_PORT }}
       - name: pre-flight SSH
         run: |
-          ssh -p ${VPS_PORT:-22} ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
+          ssh -p ${VPS_PORT:-22} -o StrictHostKeyChecking=accept-new \
+              ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
             "echo connected; uname -a; sudo -n /usr/bin/systemctl --version | head -1"
         env:
           VPS_PORT: ${{ secrets.VPS_PORT }}
