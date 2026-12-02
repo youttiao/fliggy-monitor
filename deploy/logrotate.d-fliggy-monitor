@@ -1,13 +1,19 @@
-/var/log/fliggy-monitor/*.log {
+# 飞猪哨兵日志：实际写在 /opt/fliggy-monitor/logs/（systemd StandardOutput=append:
+# 指过来的），不是 /var/log/fliggy-monitor/ —— 那个目录根本不存在，所以老配置
+# 一直在空转，monitor.log 一路涨到 48MB。
+#
+# copytruncate 是必须的：日志是「追加模式」写的，logrotate 默认的
+# create+rename 会让服务下次打开的是新 inode，追加行会散到两个文件里。
+# 也不能写 create 0644 monitor monitor —— monitor 这个用户早就废了
+# （见 docs/05 §5.3「已放弃 monitor 专用用户」），logrotate 会直接报
+# unknown user 然后整个 logrotate.service 失败，全机日志都跟着不轮转。
+
+/opt/fliggy-monitor/logs/*.log {
     daily
     rotate 14
     compress
     delaycompress
     missingok
     notifempty
-    create 0644 monitor monitor
-    sharedscripts
-    postrotate
-        systemctl reload fliggy-web || true
-    endscript
+    copytruncate
 }

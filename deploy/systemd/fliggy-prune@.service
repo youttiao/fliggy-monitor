@@ -5,7 +5,10 @@ ConditionPathExists=/opt/fliggy-monitor/data/monitor.db
 
 [Service]
 Type=oneshot
-User=monitor
+# monitor 这个用户早就废了（见 docs/05 §5.3「已放弃 monitor 专用用户」）。
+# 留着 User=monitor 会让 systemd 直接报 status=217/USER，清理任务一次都没跑过。
+# 其余服务（fliggy-web / fliggy-monitor）也都是 root，这里保持一致。
+User=root
 WorkingDirectory=/opt/fliggy-monitor
 Environment="PATH=/opt/fliggy-monitor/.venv/bin"
 Environment="FLIGGY_DB=/opt/fliggy-monitor/data/monitor.db"
